@@ -27,12 +27,12 @@ window.QUIZ_CONFIG = {
   // to join that team. Leave "" for no PIN.
   teamImage: "teams.png",
   teams: [
-    { name: "Crow Team",   pin: "" },
-    { name: "Robot Team",  pin: "" },
-    { name: "Spider Team", pin: "" },
-    { name: "Bat Team",    pin: "" },
-    { name: "Monkey Team", pin: "" },
-    { name: "Finch Team",  pin: "" },
+    { name: "Crow Team",   pin: "8347" },
+    { name: "Robot Team",  pin: "9250" },
+    { name: "Spider Team", pin: "0880" },
+    { name: "Bat Team",    pin: "0574" },
+    { name: "Monkey Team", pin: "7619" },
+    { name: "Finch Team",  pin: "1981" },
   ],
 
   questions: [
