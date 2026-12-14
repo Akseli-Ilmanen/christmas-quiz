@@ -72,8 +72,13 @@ window.QUIZ_CONFIG = {
     // --- Where was this photo taken? ---
     // "label" is shown instead of "Slide N" and matches the caption on the photo slide;
     // "slide" is only an internal id here (101-107 Morgenstelle, 201-207 Tübingen).
-    // Morgenstelle (add once the correct spots are set on the new aerial map):
-    // { slide: 101, label: "Morgenstelle 1", short: "M1", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 101, label: "Morgenstelle 1", short: "M1", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 102, label: "Morgenstelle 2", short: "M2", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 103, label: "Morgenstelle 3", short: "M3", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 104, label: "Morgenstelle 4", short: "M4", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 105, label: "Morgenstelle 5", short: "M5", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 106, label: "Morgenstelle 6", short: "M6", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 107, label: "Morgenstelle 7", short: "M7", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 201, label: "Tübingen 1", short: "T1", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
     { slide: 202, label: "Tübingen 2", short: "T2", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
     { slide: 203, label: "Tübingen 3", short: "T3", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
