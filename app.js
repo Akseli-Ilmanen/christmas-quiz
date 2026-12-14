@@ -125,9 +125,11 @@
       h += '<button class="primary" data-savetext>Save answer</button>';
     } else if (q.type === 'map') {
       var p = pendingPin || a;
-      h += '<div class="map" id="map"><img src="' + esc(q.image) + '" alt="map" draggable="false">';
-      if (p) h += '<div class="pin' + (pendingPin ? '' : ' saved') + '" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%"></div>';
+      h += '<div class="map" id="map"><div class="mapin" id="mapin"><img src="' + esc(q.image) + '" alt="map" draggable="false">';
+      if (p) h += '<div class="pin' + (pendingPin ? '' : ' saved') + '" id="pin" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%"></div>';
       h += '</div>';
+      h += '</div>';
+      h += '<div class="zoom"><button data-zoom="0.6">&minus;</button><span>Pinch or use + / &minus; to zoom, drag to move</span><button data-zoom="1.6667">+</button></div>';
       h += '<button class="primary" data-savepin' + (pendingPin ? '' : ' disabled') + '>' +
         (pendingPin ? 'Save pin' : (a ? 'Tap the map to move your pin' : 'Tap the map to place a pin')) + '</button>';
     }
@@ -142,6 +144,7 @@
     }).join('');
     var cur = $('chips').querySelector('.cur');
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if (q.type === 'map') setupMap();
     $('prev').disabled = S.pos === 0;
     $('next').disabled = S.pos === Q.length - 1;
     showStatus();
@@ -170,14 +173,100 @@
     $('main').innerHTML = h;
   }
 
+  // ---------- zoomable map ----------
+  var view = { s: 1, x: 0, y: 0 };   // zoom factor and offset of the map image inside its box
+
+  function applyView() {
+    var box = $('map'), inner = $('mapin');
+    if (!box || !inner) return;
+    var w = box.clientWidth, hgt = box.clientHeight;
+    view.s = Math.min(8, Math.max(1, view.s));
+    view.x = Math.min(0, Math.max(w - w * view.s, view.x));
+    view.y = Math.min(0, Math.max(hgt - hgt * view.s, view.y));
+    inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.s + ')';
+    var pin = $('pin');
+    if (pin) pin.style.transform = 'scale(' + (1 / view.s) + ')';   // keep the pin the same size on screen
+  }
+
+  // zoom to factor s, keeping the image point under (cx, cy) (box coordinates) in place
+  function zoomAt(s, cx, cy) {
+    s = Math.min(8, Math.max(1, s));
+    var ix = (cx - view.x) / view.s, iy = (cy - view.y) / view.s;
+    view.s = s; view.x = cx - ix * s; view.y = cy - iy * s;
+    applyView();
+  }
+
+  function setupMap() {
+    var box = $('map');
+    if (!box) return;
+    var img = box.querySelector('img');
+    if (img && !img.complete) img.addEventListener('load', applyView);
+    applyView();
+    var pts = {}, start = null, moved = false, pinch = null;
+    // top-left corner of the map area on screen (inside the border)
+    function origin() {
+      var r = box.getBoundingClientRect();
+      return { left: r.left + box.clientLeft, top: r.top + box.clientTop };
+    }
+    function two() {
+      var k = Object.keys(pts), a = pts[k[0]], b = pts[k[1]], o = origin();
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2 - o.left, cy: (a.y + b.y) / 2 - o.top };
+    }
+    box.addEventListener('pointerdown', function (e) {
+      try { box.setPointerCapture(e.pointerId); } catch (err) {}
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(pts).length;
+      if (n === 1) { moved = false; start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; }
+      else if (n === 2) { moved = true; var t = two(); pinch = { d: t.d, s: view.s, ix: (t.cx - view.x) / view.s, iy: (t.cy - view.y) / view.s }; }
+    });
+    box.addEventListener('pointermove', function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var n = Object.keys(pts).length;
+      if (n >= 2 && pinch) {
+        var t = two();
+        view.s = Math.min(8, Math.max(1, pinch.s * t.d / pinch.d));
+        view.x = t.cx - pinch.ix * view.s; view.y = t.cy - pinch.iy * view.s;
+        applyView();
+      } else if (n === 1 && start) {
+        var dx = e.clientX - start.x, dy = e.clientY - start.y;
+        if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+        if (moved) { view.x = start.vx + dx; view.y = start.vy + dy; applyView(); }
+      }
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      var n = Object.keys(pts).length;
+      delete pts[e.pointerId];
+      if (n >= 2) { pinch = null; start = null; return; }   // end of a pinch: never drops a pin
+      if (e.type === 'pointerup' && !moved && start && box.clientWidth && box.clientHeight) {
+        var o = origin();
+        var x = (e.clientX - o.left - view.x) / (box.clientWidth * view.s);
+        var y = (e.clientY - o.top - view.y) / (box.clientHeight * view.s);
+        x = Math.min(1, Math.max(0, x)); y = Math.min(1, Math.max(0, y));
+        pendingPin = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
+        start = null;
+        render();
+      }
+      start = null;
+    }
+    box.addEventListener('pointerup', up);
+    box.addEventListener('pointercancel', up);
+    box.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      var o = origin();
+      zoomAt(view.s * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX - o.left, e.clientY - o.top);
+    }, { passive: false });
+  }
+
   function go(i) {
     if (i < 0 || i >= Q.length) return;
-    S.pos = i; pendingPin = null; save(); render(); window.scrollTo(0, 0);
+    S.pos = i; pendingPin = null; view = { s: 1, x: 0, y: 0 }; save(); render(); window.scrollTo(0, 0);
   }
 
   // ---------- events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('button, #map');
+    var t = e.target.closest('button');
     if (!t) return;
     var q = Q[S.pos], d = t.dataset;
 
@@ -210,12 +299,10 @@
       if (v) record(q, v);
       return;
     }
-    if (t.id === 'map') {
-      var r = t.getBoundingClientRect();
-      var x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      var y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
-      pendingPin = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
-      render(); return;
+    if ('zoom' in d) {
+      var mb = $('map');
+      if (mb) zoomAt(view.s * Number(d.zoom), mb.clientWidth / 2, mb.clientHeight / 2);
+      return;
     }
     if ('savepin' in d && pendingPin) {
       var p = pendingPin; pendingPin = null;

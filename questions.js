@@ -69,7 +69,8 @@ window.QUIZ_CONFIG = {
     { slide: 32, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 34, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
 
-    // --- Map example: put the image in quiz-site/maps/ and uncomment ---
-    // { slide: 37, round: "Where is this?", prompt: "Tap the map, then save", type: "map", image: "maps/europe.jpg" },
+    // --- Where was this photo taken? One line per photo slide; set the slide numbers and uncomment ---
+    // { slide: 37, round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg" },
+    // { slide: 45, round: "Where is this? Tübingen",     prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
   ],
 };
