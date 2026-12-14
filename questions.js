@@ -19,7 +19,7 @@ window.QUIZ_CONFIG = {
 
   // Paste the Google Apps Script web-app URL here (ends in /exec).
   // While empty, the page runs in test mode and saves nothing.
-  sheetUrl: "",
+  sheetUrl: "https://script.google.com/macros/s/AKfycbwgllpF0cIfEt7ewRykhx9nkJRKHQHxntOKjVbqiQWywGPo72RWBciwcP-Q0y_ldg_b/exec",
 
   // Teams shown on the first page, in the same order as the tiles in
   // teams.png (left to right, top to bottom; 2 columns).
