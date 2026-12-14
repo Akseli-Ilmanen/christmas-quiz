@@ -129,6 +129,7 @@
       if (p) h += '<div class="pin' + (pendingPin ? '' : ' saved') + '" id="pin" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%"></div>';
       h += '</div>';
       h += '</div>';
+      if (q.credit) h += '<div class="credit">' + esc(q.credit) + '</div>';
       h += '<div class="zoom"><button data-zoom="0.6">&minus;</button><span>Pinch or use + / &minus; to zoom, drag to move</span><button data-zoom="1.6667">+</button></div>';
       h += '<button class="primary" data-savepin' + (pendingPin ? '' : ' disabled') + '>' +
         (pendingPin ? 'Save pin' : (a ? 'Tap the map to move your pin' : 'Tap the map to place a pin')) + '</button>';
@@ -180,7 +181,7 @@
     var box = $('map'), inner = $('mapin');
     if (!box || !inner) return;
     var w = box.clientWidth, hgt = box.clientHeight;
-    view.s = Math.min(8, Math.max(1, view.s));
+    view.s = Math.min(12, Math.max(1, view.s));
     view.x = Math.min(0, Math.max(w - w * view.s, view.x));
     view.y = Math.min(0, Math.max(hgt - hgt * view.s, view.y));
     inner.style.transform = 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.s + ')';
@@ -190,7 +191,7 @@
 
   // zoom to factor s, keeping the image point under (cx, cy) (box coordinates) in place
   function zoomAt(s, cx, cy) {
-    s = Math.min(8, Math.max(1, s));
+    s = Math.min(12, Math.max(1, s));
     var ix = (cx - view.x) / view.s, iy = (cy - view.y) / view.s;
     view.s = s; view.x = cx - ix * s; view.y = cy - iy * s;
     applyView();
@@ -225,7 +226,7 @@
       var n = Object.keys(pts).length;
       if (n >= 2 && pinch) {
         var t = two();
-        view.s = Math.min(8, Math.max(1, pinch.s * t.d / pinch.d));
+        view.s = Math.min(12, Math.max(1, pinch.s * t.d / pinch.d));
         view.x = t.cx - pinch.ix * view.s; view.y = t.cy - pinch.iy * view.s;
         applyView();
       } else if (n === 1 && start) {

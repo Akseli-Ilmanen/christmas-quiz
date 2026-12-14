@@ -69,8 +69,17 @@ window.QUIZ_CONFIG = {
     { slide: 32, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 34, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
 
-    // --- Where was this photo taken? One line per photo slide; set the slide numbers and uncomment ---
-    // { slide: 37, round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg" },
-    // { slide: 45, round: "Where is this? Tübingen",     prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    // --- Where was this photo taken? ---
+    // "label" is shown instead of "Slide N" and matches the caption on the photo slide;
+    // "slide" is only an internal id here (101-107 Morgenstelle, 201-207 Tübingen).
+    // Morgenstelle (add once the correct spots are set on the new aerial map):
+    // { slide: 101, label: "Morgenstelle 1", short: "M1", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
+    { slide: 201, label: "Tübingen 1", short: "T1", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 202, label: "Tübingen 2", short: "T2", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 203, label: "Tübingen 3", short: "T3", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 204, label: "Tübingen 4", short: "T4", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 205, label: "Tübingen 5", short: "T5", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 206, label: "Tübingen 6", short: "T6", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
+    { slide: 207, label: "Tübingen 7", short: "T7", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
   ],
 };
