@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Quiz - Scoreboard</title>
+<style>
+  :root { --bg:#0f2a1f; --card:#173a2c; --line:#2c5a46; --text:#f4efe4; --dim:#a9c0b3; --gold:#e8b84a;
+    --ok:#4fc47a; --half:#e8b84a; --bad:#d9574e; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { padding:20px 24px 40px; }
+  header { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  h1 { margin:0; font-size:34px; color:var(--gold); }
+  #status { font-size:14px; color:var(--dim); }
+  h2 { margin:28px 0 10px; font-size:15px; font-weight:600; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+  .layout { display:grid; grid-template-columns:minmax(320px,1fr) minmax(320px,1fr); gap:0 28px; }
+  @media (max-width:900px) { .layout { grid-template-columns:1fr; } }
+
+  .rank { display:grid; gap:8px; }
+  .rank .row { display:grid; grid-template-columns:36px 1fr auto auto; align-items:center; gap:12px;
+    background:var(--card); border:1px solid var(--line); border-left:8px solid var(--c,var(--line));
+    border-radius:12px; padding:10px 16px; }
+  .rank .pos { font-size:22px; color:var(--dim); font-variant-numeric:tabular-nums; }
+  .rank .name { font-size:24px; font-weight:600; }
+  .rank .rt { font-size:14px; color:var(--dim); font-variant-numeric:tabular-nums; text-align:right; }
+  .rank .pts { font-size:32px; font-weight:700; color:var(--gold); min-width:64px; text-align:right;
+    font-variant-numeric:tabular-nums; }
+
+  .feed { display:grid; gap:6px; }
+  .feed .row { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center;
+    background:var(--card); border:1px solid var(--line); border-left:8px solid var(--c,var(--line));
+    border-radius:10px; padding:7px 14px; font-size:17px; }
+  .feed .what { color:var(--dim); font-size:15px; }
+  .feed .rt { font-variant-numeric:tabular-nums; color:var(--dim); min-width:64px; text-align:right; }
+
+  .gridwrap { overflow-x:auto; }
+  table { border-collapse:separate; border-spacing:4px; width:100%; }
+  th, td { text-align:center; font-variant-numeric:tabular-nums; }
+  thead th { font-size:14px; font-weight:600; color:var(--dim); padding:2px 0; }
+  thead th.rev { color:var(--text); }
+  thead button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px;
+    padding:4px 8px; cursor:pointer; min-width:40px; }
+  thead th.rev button { background:var(--gold); border-color:var(--gold); color:#1c1300; }
+  tbody th { text-align:left; font-size:17px; font-weight:600; white-space:nowrap; padding-right:10px;
+    border-left:6px solid var(--c,var(--line)); padding-left:10px; }
+  td { background:var(--card); border-radius:8px; min-width:52px; height:48px; padding:3px 5px; font-size:15px; line-height:1.15; }
+  td small { display:block; font-size:11px; opacity:.8; }
+  td.wait { color:var(--dim); font-size:20px; }
+  td.ok { background:var(--ok); color:#06240f; font-weight:700; }
+  td.half { background:var(--half); color:#1c1300; font-weight:700; }
+  td.bad { background:var(--bad); color:#fff; font-weight:700; }
+  td .ans { display:block; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0 auto; }
+  .tag { display:inline-block; border-radius:6px; padding:1px 8px; font-weight:700; font-size:15px; }
+  .tag.ok { background:var(--ok); color:#06240f; } .tag.half { background:var(--half); color:#1c1300; }
+  .tag.bad { background:var(--bad); color:#fff; } .tag.wait { color:var(--dim); font-weight:400; }
+  .legend { margin-top:10px; font-size:13px; color:var(--dim); }
+  .host { margin:14px 0 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:14px; color:var(--dim); }
+  .host button { font:inherit; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px;
+    padding:6px 12px; cursor:pointer; }
+  .empty { color:var(--dim); padding:14px 0; }
+</style>
+</head>
+<body>
+<header><h1>Scoreboard</h1><div id="status">Loading…</div></header>
+<div id="host" class="host" hidden></div>
+<div class="layout">
+  <section><h2>Ranking</h2><div class="rank" id="rank"></div></section>
+  <section><h2>Latest responses</h2><div class="feed" id="feed"></div></section>
+</div>
+<h2>All slides</h2>
+<div class="gridwrap"><table id="grid"></table></div>
+<div class="legend">● answered, result hidden until the slide is revealed · green = correct · yellow = partly correct · red = wrong · small number = reaction time in seconds</div>
+
+<script src="questions.js"></script>
+<script>
+(function () {
+  var C = window.QUIZ_CONFIG, data = null, lastOk = 0;
+  var host = (location.hash.match(/host=([^&]+)/) || [])[1] || '';
+  var COLORS = { crow: '#f04a4a', robot: '#3bb8c9', spider: '#7fc0f5', bat: '#f5d862', monkey: '#63dd8f', finch: '#b58cf5' };
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function color(name) {
+    var k = Object.keys(COLORS).filter(function (c) { return String(name).toLowerCase().indexOf(c) >= 0; })[0];
+    return k ? COLORS[k] : '#2c5a46';
+  }
+  function num(n) { return (Math.round(n * 10) / 10).toString(); }
+  function maxPts(c) { return c.type === 'match' ? Math.max(1, String(c.a || '').length) : 1; }
+  function cls(c) {
+    if (c.a === null) return 'wait';
+    if (!c.p) return 'bad';
+    return c.p >= maxPts(c) ? 'ok' : 'half';
+  }
+  function label(c) {
+    if (c.a === null) return '●';
+    var t = esc(c.a);
+    if (c.type === 'match') t += ' ' + c.p + '/' + maxPts(c);
+    return t;
+  }
+
+  function render() {
+    if (!data) return;
+    var teams = data.teams, h;
+
+    h = teams.map(function (t, i) {
+      return '<div class="row" style="--c:' + color(t.name) + '"><div class="pos">' + (i + 1) + '</div><div class="name">' +
+        esc(t.name) + '</div><div class="rt">' + t.answered + ' answered<br>' + num(t.rt) + ' s total</div><div class="pts">' +
+        num(t.points) + '</div></div>';
+    }).join('');
+    $('rank').innerHTML = h || '<div class="empty">No answers yet.</div>';
+
+    h = data.feed.map(function (f) {
+      return '<div class="row" style="--c:' + color(f.name) + '"><div>' + esc(f.name) + ' <span class="what">· slide ' + esc(f.slide) +
+        '</span></div><div><span class="tag ' + cls(f) + '">' + (f.a === null ? 'answered' : label(f)) + '</span></div><div class="rt">' +
+        num(f.rt) + ' s</div></div>';
+    }).join('');
+    $('feed').innerHTML = h || '<div class="empty">Waiting for the first answer.</div>';
+
+    h = '<thead><tr><th></th>' + data.slides.map(function (s) {
+      var inner = host ? '<button data-slide="' + s.slide + '" data-on="' + (s.revealed ? '' : '1') + '" title="' +
+        (s.revealed ? 'Hide results' : 'Reveal results') + '">' + s.slide + '</button>' : s.slide;
+      return '<th class="' + (s.revealed ? 'rev' : '') + '">' + inner + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    teams.forEach(function (t) {
+      h += '<tr style="--c:' + color(t.name) + '"><th>' + esc(t.name) + '</th>' + data.slides.map(function (s) {
+        var c = t.cells[s.slide];
+        if (!c) return '<td></td>';
+        return '<td class="' + cls(c) + '"><span class="ans">' + label(c) + '</span><small>' + num(c.rt) + '</small></td>';
+      }).join('') + '</tr>';
+    });
+    $('grid').innerHTML = h + '</tbody>';
+
+    if (host) {
+      $('host').hidden = false;
+      $('host').innerHTML = 'Host controls: click a slide number below to reveal or hide its results. ' +
+        '<button data-all="1" data-on="1">Reveal all</button><button data-all="1" data-on="">Hide all</button>';
+    }
+  }
+
+  function tick() {
+    $('status').textContent = lastOk ? (Date.now() - lastOk < 12000 ? 'Live' : 'Reconnecting…') : 'Loading…';
+  }
+
+  function load() {
+    if (!C.sheetUrl) { $('status').textContent = 'No sheet connected'; return; }
+    fetch(C.sheetUrl + '?board=1&_=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) { data = d; lastOk = Date.now(); render(); })
+      .catch(function () {})
+      .then(function () { tick(); setTimeout(load, 4000); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b || !host) return;
+    var msg = { action: 'reveal', pin: host, on: !!b.dataset.on };
+    if (b.dataset.all) msg.all = true; else if (b.dataset.slide) msg.slide = Number(b.dataset.slide); else return;
+    // show the change straight away; the next poll confirms it
+    if (data) data.slides.forEach(function (s) { if (msg.all || s.slide === msg.slide) s.revealed = msg.on; });
+    render();
+    fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(msg) }).catch(function () {});
+  });
+
+  setInterval(tick, 3000);
+  load();
+})();
+</script>
+</body>
+</html>
