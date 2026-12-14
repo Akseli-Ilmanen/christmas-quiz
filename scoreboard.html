@@ -98,6 +98,7 @@
   }
   function label(c) {
     if (c.a === null) return '●';
+    if (c.type === 'map') return (Math.round(c.p * 100) / 100).toString() + ' pt';
     var t = esc(c.a);
     if (c.type === 'match') t += ' ' + c.p + '/' + maxPts(c);
     return t;
