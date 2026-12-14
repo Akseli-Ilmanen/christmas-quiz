@@ -6,6 +6,7 @@
 <title>Christmas Quiz</title>
 <style>
   :root { --bg:#0f2a1f; --card:#173a2c; --line:#2c5a46; --text:#f4efe4; --dim:#a9c0b3; --gold:#e8b84a; --red:#c8443c; }
+  [hidden] { display:none !important; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--bg); color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
@@ -58,12 +59,16 @@
   .navbtns button { min-height:52px; border-radius:14px; border:2px solid var(--line); background:var(--card);
     color:var(--text); font-size:18px; }
   .navbtns button:disabled { opacity:.3; }
-  .join h1 { font-size:36px; margin-top:24px; }
+  .join h1 { font-size:36px; margin-top:8px; }
+  .teams { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:14px; }
+  .team { aspect-ratio:223/269; border:0; border-radius:10px; padding:0; background-color:var(--card);
+    background-repeat:no-repeat; }
+  .team:active { transform:scale(.97); }
 </style>
 </head>
 <body>
 <div id="banner" hidden>Test mode: answers are not being saved</div>
-<header id="head" hidden><span id="who"></span><button data-rename>change name</button></header>
+<header id="head" hidden><span id="who"></span><button data-rename>change team</button></header>
 <main id="main"></main>
 <nav id="nav" hidden>
   <div class="chips" id="chips"></div>

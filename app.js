@@ -12,7 +12,7 @@
   }, S || {});
   if (S.pos >= Q.length) S.pos = 0;
 
-  var pendingPin = null, flushing = false, sendState = '';
+  var pendingPin = null, flushing = false, sendState = '', pinTeam = null, pinWrong = false;
   var $ = function (id) { return document.getElementById(id); };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function esc(s) {
@@ -142,9 +142,24 @@
   function renderJoin() {
     $('head').hidden = true; $('nav').hidden = true;
     $('main').className = 'join';
-    $('main').innerHTML = '<h1>' + esc(C.title) + '</h1><p class="prompt">Enter your name (or team name) to join.</p>' +
-      '<input type="text" id="name" maxlength="30" autocomplete="off" placeholder="Name" value="' + esc(S.oldName || '') + '">' +
-      '<button class="primary" data-join>Join</button>';
+    var h = '<h1>' + esc(C.title) + '</h1>';
+    if (pinTeam !== null) {
+      h += '<p class="prompt">PIN for <b>' + esc(C.teams[pinTeam].name) + '</b></p>' +
+        '<input type="text" id="pin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Team PIN">' +
+        '<div class="status" id="pinmsg">' + (pinWrong ? 'Wrong PIN, try again' : '') + '</div>' +
+        '<button class="primary" data-pinok>Join team</button>' +
+        '<div class="navbtns" style="margin-top:12px;grid-template-columns:1fr"><button data-pinback>&larr; Pick another team</button></div>';
+    } else {
+      h += '<p class="prompt">One person per team: tap your team.</p><div class="teams">';
+      C.teams.forEach(function (t, i) {
+        h += '<button class="team" data-team="' + i + '" aria-label="' + esc(t.name) + '" style="background-image:url(' +
+          esc(C.teamImage) + ');background-position:' + (i % 2 * 100) + '% ' +
+          (Math.floor(i / 2) / Math.max(1, Math.ceil(C.teams.length / 2) - 1) * 100) + '%;background-size:200% ' +
+          (Math.ceil(C.teams.length / 2) * 100) + '%"></button>';
+      });
+      h += '</div>';
+    }
+    $('main').innerHTML = h;
   }
 
   function go(i) {
@@ -158,12 +173,19 @@
     if (!t) return;
     var q = Q[S.pos], d = t.dataset;
 
-    if ('join' in d) {
-      var n = $('name').value.trim();
-      if (!n) return;
-      S.name = n; save(); render(); return;
+    if ('team' in d) {
+      var ti = Number(d.team);
+      if (C.teams[ti].pin) { pinTeam = ti; pinWrong = false; render(); return; }
+      S.name = C.teams[ti].name; save(); render(); return;
     }
-    if ('rename' in d) { S.oldName = S.name; S.name = ''; save(); render(); return; }
+    if ('pinok' in d) {
+      if ($('pin').value.trim() === String(C.teams[pinTeam].pin)) {
+        S.name = C.teams[pinTeam].name; pinTeam = null; save(); render();
+      } else { pinWrong = true; render(); }
+      return;
+    }
+    if ('pinback' in d) { pinTeam = null; render(); return; }
+    if ('rename' in d) { S.name = ''; pinTeam = null; save(); render(); return; }
     if ('go' in d) return go(S.pos + Number(d.go));
     if ('jump' in d) return go(Number(d.jump));
     if ('pick' in d) return record(q, d.pick);
@@ -195,7 +217,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
-    var b = document.querySelector('[data-join], [data-savetext]');
+    var b = document.querySelector('[data-pinok], [data-savetext]');
     if (b && e.target.tagName === 'INPUT') b.click();
   });
 

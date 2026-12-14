@@ -21,6 +21,20 @@ window.QUIZ_CONFIG = {
   // While empty, the page runs in test mode and saves nothing.
   sheetUrl: "",
 
+  // Teams shown on the first page, in the same order as the tiles in
+  // teams.png (left to right, top to bottom; 2 columns).
+  // Optional: give a team a pin (e.g. pin: "417") and the phone must enter it
+  // to join that team. Leave "" for no PIN.
+  teamImage: "teams.png",
+  teams: [
+    { name: "Crow Team",   pin: "" },
+    { name: "Robot Team",  pin: "" },
+    { name: "Spider Team", pin: "" },
+    { name: "Bat Team",    pin: "" },
+    { name: "Monkey Team", pin: "" },
+    { name: "Finch Team",  pin: "" },
+  ],
+
   questions: [
     // --- Guess the year this picture was taken ---
     { slide: 4,  round: "Guess the year", type: "choice", options: { A: "1948", B: "1957", C: "1963", D: "1969" } },
