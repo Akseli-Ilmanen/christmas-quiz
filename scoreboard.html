@@ -76,7 +76,9 @@
 <script src="questions.js"></script>
 <script>
 (function () {
-  var C = window.QUIZ_CONFIG, data = null, lastOk = 0;
+  var C = window.QUIZ_CONFIG, data = null, lastOk = 0, SHORT = {}, LABEL = {};
+  C.questions.forEach(function (q) { SHORT[q.slide] = q.short || q.slide; LABEL[q.slide] = q.label || 'slide ' + q.slide; });
+  function sh(n) { return SHORT[n] !== undefined ? SHORT[n] : n; }
   var host = (location.hash.match(/host=([^&]+)/) || [])[1] || '';
   var COLORS = { crow: '#f04a4a', robot: '#3bb8c9', spider: '#7fc0f5', bat: '#f5d862', monkey: '#63dd8f', finch: '#b58cf5' };
   var $ = function (id) { return document.getElementById(id); };
@@ -116,7 +118,7 @@
     $('rank').innerHTML = h || '<div class="empty">No answers yet.</div>';
 
     h = data.feed.map(function (f) {
-      return '<div class="row" style="--c:' + color(f.name) + '"><div>' + esc(f.name) + ' <span class="what">· slide ' + esc(f.slide) +
+      return '<div class="row" style="--c:' + color(f.name) + '"><div>' + esc(f.name) + ' <span class="what">· ' + esc(LABEL[f.slide] || 'slide ' + f.slide) +
         '</span></div><div><span class="tag ' + cls(f) + '">' + (f.a === null ? 'answered' : label(f)) + '</span></div><div class="rt">' +
         num(f.rt) + ' s</div></div>';
     }).join('');
@@ -124,7 +126,7 @@
 
     h = '<thead><tr><th></th>' + data.slides.map(function (s) {
       var inner = host ? '<button data-slide="' + s.slide + '" data-on="' + (s.revealed ? '' : '1') + '" title="' +
-        (s.revealed ? 'Reopen this slide' : 'Close this slide') + '">' + s.slide + '</button>' : s.slide;
+        (s.revealed ? 'Reopen this slide' : 'Close this slide') + '">' + esc(sh(s.slide)) + '</button>' : esc(sh(s.slide));
       return '<th class="' + (s.revealed ? 'rev' : '') + '">' + inner + '</th>';
     }).join('') + '</tr></thead><tbody>';
     teams.forEach(function (t) {

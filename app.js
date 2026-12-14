@@ -93,7 +93,7 @@
     if (!S.seen[q.slide]) { S.seen[q.slide] = Date.now(); save(); }
 
     h += '<div class="round">' + esc(q.round || '') + '</div>';
-    h += '<h1>Slide ' + esc(q.slide) + '</h1>';
+    h += '<h1>' + esc(q.label || 'Slide ' + q.slide) + '</h1>';
     if (q.prompt) h += '<p class="prompt">' + esc(q.prompt) + '</p>';
 
     if (q.type === 'choice') {
@@ -140,7 +140,7 @@
 
     $('chips').innerHTML = Q.map(function (x, i) {
       var done = S.answers[x.slide] !== undefined && isComplete(x, S.answers[x.slide]);
-      return '<button class="' + (done ? 'done ' : '') + (i === S.pos ? 'cur' : '') + '" data-jump="' + i + '">' + esc(x.slide) + '</button>';
+      return '<button class="' + (done ? 'done ' : '') + (i === S.pos ? 'cur' : '') + '" data-jump="' + i + '">' + esc(x.short || x.slide) + '</button>';
     }).join('');
     var cur = $('chips').querySelector('.cur');
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
