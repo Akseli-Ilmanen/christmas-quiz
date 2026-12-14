@@ -50,35 +50,36 @@ window.QUIZ_CONFIG = {
     { slide: 14, round: "Guess the year", type: "choice", options: { A: "2022", B: "2025", C: "2026", D: "AI generated" } },
 
     // --- Three truths & one lie ---
-    { slide: 16, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
+    { slide: 28, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
       options: { 1: "", 2: "", 3: "", 4: "" } },
-    { slide: 18, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
+    { slide: 29, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
       options: { 1: "", 2: "", 3: "", 4: "" } },
 
     // --- Slowed-down animal sounds ---
-    { slide: 21, round: "Animal sounds", prompt: "Match each sound to its animal", type: "match",
+    { slide: 34, round: "Animal sounds", prompt: "Match each sound to its animal", type: "match",
       items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
       options: { A: "African elephant", B: "Cat", C: "Dog", D: "Cricket" } },
-    { slide: 24, round: "Animal sounds: birds", prompt: "Match each sound to its bird", type: "match",
+    { slide: 35, round: "Animal sounds: birds", prompt: "Match each sound to its bird", type: "match",
       items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
       options: { A: "Bengalese finch", B: "Carrion crow", C: "Cuckoo", D: "Zebra finch" } },
 
     // --- Backwards songs ---
-    { slide: 28, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
-    { slide: 30, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
-    { slide: 32, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
-    { slide: 34, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 40, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 41, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 42, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 43, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
 
     // --- Where was this photo taken? ---
     // "label" is shown instead of "Slide N" and matches the caption on the photo slide;
     // "slide" is only an internal id here (101-107 Morgenstelle, 201-207 Tübingen).
+    // Morgenstelle 7 (the stairs) comes first: it is the test round and is shown first in the deck.
+    { slide: 107, label: "Morgenstelle 7", short: "M7", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 101, label: "Morgenstelle 1", short: "M1", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 102, label: "Morgenstelle 2", short: "M2", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 103, label: "Morgenstelle 3", short: "M3", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 104, label: "Morgenstelle 4", short: "M4", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 105, label: "Morgenstelle 5", short: "M5", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 106, label: "Morgenstelle 6", short: "M6", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
-    { slide: 107, label: "Morgenstelle 7", short: "M7", round: "Where is this? Morgenstelle", prompt: "Tap where the photo was taken", type: "map", image: "maps/morgenstelle.jpg", credit: "Aerial image: LGL-BW (2026), Datenlizenz Deutschland - Namensnennung - Version 2.0, www.lgl-bw.de" },
     { slide: 201, label: "Tübingen 1", short: "T1", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
     { slide: 202, label: "Tübingen 2", short: "T2", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
     { slide: 203, label: "Tübingen 3", short: "T3", round: "Where is this? Tübingen", prompt: "Tap where the photo was taken", type: "map", image: "maps/tuebingen.jpg" },
