@@ -105,6 +105,10 @@
       h += '</div>';
     } else if (q.type === 'match') {
       var arr = Array.isArray(a) ? a : [];
+      var left = q.items.length - arr.filter(Boolean).length;
+      h += '<p class="note' + (left ? '' : ' done') + '">' + (left
+        ? 'Pick a letter for all ' + q.items.length + ' to save your answer. Guess if you are unsure: nothing counts until all are filled in (' + left + ' to go).'
+        : 'All ' + q.items.length + ' filled in.') + '</p>';
       q.items.forEach(function (item, i) {
         h += '<div class="row"><div class="lbl">' + esc(item) + '</div><div class="seg">';
         Object.keys(q.options).forEach(function (k) {
