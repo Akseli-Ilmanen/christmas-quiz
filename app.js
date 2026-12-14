@@ -11,6 +11,8 @@
     pos: 0
   }, S || {});
   if (S.pos >= Q.length) S.pos = 0;
+  if (!Array.isArray(S.closed)) S.closed = [];
+  function isClosed(q) { return S.closed.indexOf(q.slide) >= 0; }
 
   var pendingPin = null, flushing = false, sendState = '', pinTeam = null, pinWrong = false;
   var $ = function (id) { return document.getElementById(id); };
@@ -26,6 +28,7 @@
 
   // ---------- sending ----------
   function record(q, value) {
+    if (isClosed(q)) return;
     S.answers[q.slide] = value;
     S.count[q.slide] = (S.count[q.slide] || 0) + 1;
     var now = Date.now();
@@ -124,8 +127,9 @@
       h += '<button class="primary" data-savepin' + (pendingPin ? '' : ' disabled') + '>' +
         (pendingPin ? 'Save pin' : (a ? 'Tap the map to move your pin' : 'Tap the map to place a pin')) + '</button>';
     }
+    if (isClosed(q)) h += '<p class="closedmsg">Answers for this slide are closed.</p>';
     h += '<div class="status" id="status"></div>';
-    $('main').className = '';
+    $('main').className = isClosed(q) ? 'locked' : '';
     $('main').innerHTML = h;
 
     $('chips').innerHTML = Q.map(function (x, i) {
@@ -220,6 +224,22 @@
     var b = document.querySelector('[data-pinok], [data-savetext]');
     if (b && e.target.tagName === 'INPUT') b.click();
   });
+
+  // The host can close slides; ask the sheet which ones every few seconds.
+  function pollState() {
+    if (!C.sheetUrl) return;
+    fetch(C.sheetUrl + '?state=1&_=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !Array.isArray(d.closed)) return;
+        var was = S.name ? isClosed(Q[S.pos]) : false;
+        S.closed = d.closed; save();
+        if (S.name && isClosed(Q[S.pos]) !== was) { pendingPin = null; render(); }
+      })
+      .catch(function () {})
+      .then(function () { setTimeout(pollState, 8000); });
+  }
+  pollState();
 
   window.addEventListener('online', flush);
   render();
