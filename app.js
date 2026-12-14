@@ -1,0 +1,205 @@
+(function () {
+  var C = window.QUIZ_CONFIG, Q = C.questions, KEY = 'xmasquiz-v1';
+  var S = null;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  S = Object.assign({
+    name: '', id: Math.random().toString(36).slice(2, 10),
+    answers: {},   // slide -> saved answer
+    seen: {},      // slide -> time the page was first shown (for reaction time)
+    count: {},     // slide -> number of submissions
+    queue: [],     // rows not yet delivered to the sheet
+    pos: 0
+  }, S || {});
+  if (S.pos >= Q.length) S.pos = 0;
+
+  var pendingPin = null, flushing = false, sendState = '';
+  var $ = function (id) { return document.getElementById(id); };
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  document.title = C.title;
+  $('banner').hidden = !!C.sheetUrl;
+
+  // ---------- sending ----------
+  function record(q, value) {
+    S.answers[q.slide] = value;
+    S.count[q.slide] = (S.count[q.slide] || 0) + 1;
+    var now = Date.now();
+    var row = {
+      name: S.name, id: S.id, slide: q.slide, type: q.type,
+      answer: '', x: '', y: '',
+      rt: now - (S.seen[q.slide] || now), t: now, n: S.count[q.slide]
+    };
+    if (q.type === 'map') {
+      row.x = value.x; row.y = value.y; row.answer = value.x + ',' + value.y;
+    } else if (Array.isArray(value)) {
+      row.answer = value.join('');
+    } else {
+      row.answer = String(value);
+    }
+    S.queue.push(row);
+    save();
+    render();
+    flush();
+  }
+
+  function flush() {
+    if (!C.sheetUrl) { S.queue = []; save(); sendState = 'test'; showStatus(); return; }
+    if (flushing) return;
+    if (!S.queue.length) { showStatus(); return; }
+    flushing = true; sendState = 'sending'; showStatus();
+    fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(S.queue[0]) })
+      .then(function () {
+        S.queue.shift(); save();
+        flushing = false; sendState = 'ok';
+        flush();
+      })
+      .catch(function () {
+        flushing = false; sendState = 'retry'; showStatus();
+        setTimeout(flush, 4000);
+      });
+  }
+
+  function showStatus() {
+    var el = $('status'); if (!el) return;
+    var q = Q[S.pos], has = S.answers[q.slide] !== undefined && isComplete(q, S.answers[q.slide]);
+    var txt = '', ok = false;
+    if (S.queue.length && sendState === 'retry') txt = 'No connection, will retry automatically';
+    else if (S.queue.length) txt = 'Saving…';
+    else if (has) { txt = sendState === 'test' ? 'Recorded (test mode)' : 'Saved ✓  You can still change it'; ok = true; }
+    el.textContent = txt;
+    el.className = 'status' + (ok ? ' ok' : '');
+  }
+
+  function isComplete(q, v) {
+    if (q.type === 'match') return Array.isArray(v) && v.length === q.items.length && v.every(Boolean);
+    return true;
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    if (!S.name) return renderJoin();
+    $('head').hidden = false; $('nav').hidden = false;
+    $('who').textContent = S.name;
+
+    var q = Q[S.pos], a = S.answers[q.slide], h = '';
+    if (!S.seen[q.slide]) { S.seen[q.slide] = Date.now(); save(); }
+
+    h += '<div class="round">' + esc(q.round || '') + '</div>';
+    h += '<h1>Slide ' + esc(q.slide) + '</h1>';
+    if (q.prompt) h += '<p class="prompt">' + esc(q.prompt) + '</p>';
+
+    if (q.type === 'choice') {
+      h += '<div class="opts">';
+      Object.keys(q.options).forEach(function (k) {
+        h += '<button class="opt' + (String(a) === k ? ' on' : '') + '" data-pick="' + esc(k) + '"><b>' +
+          esc(k) + '</b><span>' + esc(q.options[k]) + '</span></button>';
+      });
+      h += '</div>';
+    } else if (q.type === 'match') {
+      var arr = Array.isArray(a) ? a : [];
+      q.items.forEach(function (item, i) {
+        h += '<div class="row"><div class="lbl">' + esc(item) + '</div><div class="seg">';
+        Object.keys(q.options).forEach(function (k) {
+          h += '<button class="' + (arr[i] === k ? 'on' : '') + '" data-m="' + i + '" data-k="' + esc(k) + '">' + esc(k) + '</button>';
+        });
+        h += '</div></div>';
+      });
+      h += '<div class="legend">' + Object.keys(q.options).map(function (k) {
+        return '<b>' + esc(k) + '</b> · ' + esc(q.options[k]);
+      }).join('<br>') + '</div>';
+    } else if (q.type === 'text') {
+      h += '<input type="text" id="txt" autocomplete="off" autocapitalize="sentences" placeholder="Your answer" value="' +
+        esc(a === undefined ? '' : a) + '">';
+      h += '<button class="primary" data-savetext>Save answer</button>';
+    } else if (q.type === 'map') {
+      var p = pendingPin || a;
+      h += '<div class="map" id="map"><img src="' + esc(q.image) + '" alt="map" draggable="false">';
+      if (p) h += '<div class="pin' + (pendingPin ? '' : ' saved') + '" style="left:' + (p.x * 100) + '%;top:' + (p.y * 100) + '%"></div>';
+      h += '</div>';
+      h += '<button class="primary" data-savepin' + (pendingPin ? '' : ' disabled') + '>' +
+        (pendingPin ? 'Save pin' : (a ? 'Tap the map to move your pin' : 'Tap the map to place a pin')) + '</button>';
+    }
+    h += '<div class="status" id="status"></div>';
+    $('main').className = '';
+    $('main').innerHTML = h;
+
+    $('chips').innerHTML = Q.map(function (x, i) {
+      var done = S.answers[x.slide] !== undefined && isComplete(x, S.answers[x.slide]);
+      return '<button class="' + (done ? 'done ' : '') + (i === S.pos ? 'cur' : '') + '" data-jump="' + i + '">' + esc(x.slide) + '</button>';
+    }).join('');
+    var cur = $('chips').querySelector('.cur');
+    if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('prev').disabled = S.pos === 0;
+    $('next').disabled = S.pos === Q.length - 1;
+    showStatus();
+  }
+
+  function renderJoin() {
+    $('head').hidden = true; $('nav').hidden = true;
+    $('main').className = 'join';
+    $('main').innerHTML = '<h1>' + esc(C.title) + '</h1><p class="prompt">Enter your name (or team name) to join.</p>' +
+      '<input type="text" id="name" maxlength="30" autocomplete="off" placeholder="Name" value="' + esc(S.oldName || '') + '">' +
+      '<button class="primary" data-join>Join</button>';
+  }
+
+  function go(i) {
+    if (i < 0 || i >= Q.length) return;
+    S.pos = i; pendingPin = null; save(); render(); window.scrollTo(0, 0);
+  }
+
+  // ---------- events ----------
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, #map');
+    if (!t) return;
+    var q = Q[S.pos], d = t.dataset;
+
+    if ('join' in d) {
+      var n = $('name').value.trim();
+      if (!n) return;
+      S.name = n; save(); render(); return;
+    }
+    if ('rename' in d) { S.oldName = S.name; S.name = ''; save(); render(); return; }
+    if ('go' in d) return go(S.pos + Number(d.go));
+    if ('jump' in d) return go(Number(d.jump));
+    if ('pick' in d) return record(q, d.pick);
+    if ('m' in d) {
+      var arr = Array.isArray(S.answers[q.slide]) ? S.answers[q.slide].slice() : q.items.map(function () { return ''; });
+      // each letter can be used only once: free it from any other row
+      arr = arr.map(function (v) { return v === d.k ? '' : v; });
+      arr[Number(d.m)] = d.k;
+      if (arr.every(Boolean)) return record(q, arr);
+      S.answers[q.slide] = arr; save(); render(); return;
+    }
+    if ('savetext' in d) {
+      var v = $('txt').value.trim();
+      if (v) record(q, v);
+      return;
+    }
+    if (t.id === 'map') {
+      var r = t.getBoundingClientRect();
+      var x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      var y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      pendingPin = { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
+      render(); return;
+    }
+    if ('savepin' in d && pendingPin) {
+      var p = pendingPin; pendingPin = null;
+      record(q, p);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var b = document.querySelector('[data-join], [data-savetext]');
+    if (b && e.target.tagName === 'INPUT') b.click();
+  });
+
+  window.addEventListener('online', flush);
+  render();
+  flush();
+})();

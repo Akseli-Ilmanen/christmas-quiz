@@ -1,0 +1,61 @@
+// ---------------------------------------------------------------------------
+// QUIZ CONFIG - this is the only file you edit when the PowerPoint changes.
+//
+// Each entry is one answer page on the phones. "slide" is the slide number in
+// the PowerPoint; it is what guests see ("Slide 12") and what lands in the
+// Google Sheet. If you insert/remove slides in the deck, fix the numbers here.
+//
+// Types:
+//   choice  options: { A: "label", B: "label", ... }   -> saves the key ("A")
+//   match   items: [...], options: { A: "...", ... }   -> saves e.g. "BCDA"
+//   text    free text                                  -> saves what they type
+//   map     image: "maps/europe.jpg"                   -> saves x,y (0-1, from top-left)
+//
+// Do NOT put correct answers in this file (it is public). They go in the
+// "Key" tab of the Google Sheet.
+// ---------------------------------------------------------------------------
+window.QUIZ_CONFIG = {
+  title: "Christmas Quiz",
+
+  // Paste the Google Apps Script web-app URL here (ends in /exec).
+  // While empty, the page runs in test mode and saves nothing.
+  sheetUrl: "",
+
+  questions: [
+    // --- Guess the year this picture was taken ---
+    { slide: 4,  round: "Guess the year", type: "choice", options: { A: "1948", B: "1957", C: "1963", D: "1969" } },
+    { slide: 5,  round: "Guess the year", type: "choice", options: { A: "1921", B: "1931", C: "1943", D: "1955" } },
+    { slide: 6,  round: "Guess the year", type: "choice", options: { A: "1902", B: "1920", C: "1935", D: "1944" } },
+    { slide: 7,  round: "Guess the year", type: "choice", options: { A: "1935", B: "1939", C: "1947", D: "1961" } },
+    { slide: 8,  round: "Guess the year", type: "choice", options: { A: "2012", B: "2005", C: "2004", D: "2010" } },
+    { slide: 9,  round: "Guess the year", type: "choice", options: { A: "1951", B: "1962", C: "1968", D: "1974" } },
+    { slide: 10, round: "Guess the year", type: "choice", options: { A: "1912", B: "1936", C: "1944", D: "1959" } },
+    { slide: 11, round: "Guess the year", type: "choice", options: { A: "1978", B: "1981", C: "1986", D: "1992" } },
+    { slide: 12, round: "Guess the year", type: "choice", options: { A: "1919", B: "1932", C: "1946", D: "1958" } },
+    { slide: 13, round: "Guess the year", type: "choice", options: { A: "1970", B: "1976", C: "1980", D: "1984" } },
+    { slide: 14, round: "Guess the year", type: "choice", options: { A: "2022", B: "2025", C: "2026", D: "AI generated" } },
+
+    // --- Three truths & one lie ---
+    { slide: 16, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
+      options: { 1: "", 2: "", 3: "", 4: "" } },
+    { slide: 18, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
+      options: { 1: "", 2: "", 3: "", 4: "" } },
+
+    // --- Slowed-down animal sounds ---
+    { slide: 21, round: "Animal sounds", prompt: "Match each sound to its animal", type: "match",
+      items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
+      options: { A: "African elephant", B: "Cat", C: "Dog", D: "Cricket" } },
+    { slide: 24, round: "Animal sounds: birds", prompt: "Match each sound to its bird", type: "match",
+      items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
+      options: { A: "Bengalese finch", B: "Carrion crow", C: "Cuckoo", D: "Zebra finch" } },
+
+    // --- Backwards songs ---
+    { slide: 28, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 30, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 32, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 34, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+
+    // --- Map example: put the image in quiz-site/maps/ and uncomment ---
+    // { slide: 37, round: "Where is this?", prompt: "Tap the map, then save", type: "map", image: "maps/europe.jpg" },
+  ],
+};
