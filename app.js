@@ -32,7 +32,7 @@
     var row = {
       name: S.name, id: S.id, slide: q.slide, type: q.type,
       answer: '', x: '', y: '',
-      rt: now - (S.seen[q.slide] || now), t: now, n: S.count[q.slide]
+      rt: Math.round((now - (S.seen[q.slide] || now)) / 10) / 100, t: now, n: S.count[q.slide]
     };
     if (q.type === 'map') {
       row.x = value.x; row.y = value.y; row.answer = value.x + ',' + value.y;
