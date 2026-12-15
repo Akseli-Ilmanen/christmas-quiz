@@ -30,6 +30,15 @@
   document.title = C.title;
   $('banner').hidden = !!C.sheetUrl;
 
+  // fetch that gives up: a request Google leaves hanging must not block everything behind it
+  function fetchT(url, opts, ms) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    opts = opts || {};
+    if (ctl) opts.signal = ctl.signal;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms);
+    return fetch(url, opts).then(function (r) { clearTimeout(timer); return r; }, function (e) { clearTimeout(timer); throw e; });
+  }
+
   // ---------- sending ----------
   function record(q, value) {
     if (isClosed(q) || !isOpen(q)) return;
@@ -61,9 +70,9 @@
     flushing = true; sendState = 'sending'; showStatus();
     // Read the reply so a row only leaves the queue once the sheet has really stored it.
     // (After a few failures fall back to the old blind send, in case the reply is unreadable.)
-    var blind = sendFails >= 3;
-    fetch(C.sheetUrl, blind ? { method: 'POST', mode: 'no-cors', body: JSON.stringify(S.queue[0]) }
-                            : { method: 'POST', body: JSON.stringify(S.queue[0]) })
+    var blind = sendFails >= 6;
+    fetchT(C.sheetUrl, blind ? { method: 'POST', mode: 'no-cors', body: JSON.stringify(S.queue[0]) }
+                             : { method: 'POST', body: JSON.stringify(S.queue[0]) }, 15000)
       .then(function (r) { return blind ? 'ok' : r.text(); })
       .then(function (txt) {
         if (String(txt).trim() !== 'ok') throw new Error('not stored');
@@ -84,7 +93,7 @@
     var q = Q[S.pos], has = S.answers[q.slide] !== undefined && isComplete(q, S.answers[q.slide]);
     var txt = '', ok = false;
     if (S.queue.length && sendState === 'retry') txt = 'No connection, will retry automatically';
-    else if (S.queue.length) txt = 'Saving…';
+    else if (S.queue.length) txt = 'Saving… (' + S.queue.length + ' not sent yet - keep this page open)';
     else if (has) { txt = sendState === 'test' ? 'Recorded (test mode)' : 'Saved ✓  You can still change it'; ok = true; }
     el.textContent = txt;
     el.className = 'status' + (ok ? ' ok' : '');
@@ -339,7 +348,7 @@
   }
   function pollState() {
     if (!C.sheetUrl) return;
-    fetch(C.sheetUrl + '?state=1&_=' + Date.now())
+    fetchT(C.sheetUrl + '?state=1&_=' + Date.now(), null, 12000)
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !Array.isArray(d.closed)) return;
@@ -365,7 +374,7 @@
         else if (isOpen(Q[S.pos]) !== wasOpen || (fresh.length && !busy())) render();
       })
       .catch(function () {})
-      .then(function () { setTimeout(pollState, 8000); });
+      .then(function () { setTimeout(pollState, 4000); });
   }
   pollState();
 
