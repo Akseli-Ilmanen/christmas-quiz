@@ -62,6 +62,7 @@
   .empty { color:var(--dim); padding:14px 0; }
   .opener { margin:16px 0 0; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
   .opener .big { font:inherit; font-size:22px; font-weight:700; background:var(--ok); color:#06240f; border:0; border-radius:10px; padding:12px 22px; cursor:pointer; }
+  .opener .big.stop { background:var(--gold); color:#1c1300; }
   .opener .big[disabled] { background:var(--line); color:var(--dim); cursor:default; }
   .opener .now { margin-left:14px; font-size:16px; color:var(--dim); }
   .opener .each { margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:13px; color:var(--dim); }
@@ -152,21 +153,33 @@
       // opening questions: one big button for the next one, small buttons for each
       var st = {};
       data.slides.forEach(function (s) { st[s.slide] = s; });
-      var nextQ = null, lastOpen = null;
+      // One question at a time: the big button closes the question that is running
+      // (answers lock, results appear), then opens the next one.
+      var nextQ = null, running = [];
       C.questions.forEach(function (q) {
         var s = st[q.slide] || {};
-        if (s.open) lastOpen = q; else if (!nextQ && !s.revealed) nextQ = q;
+        if (s.open && !s.revealed) running.push(q);
+        else if (!nextQ && !s.open && !s.revealed) nextQ = q;
       });
-      var gate = data.slides.length && data.slides[0].open !== undefined;
+      function nm(q) { return esc(q.label || 'Slide ' + q.slide); }
+      var gate = data.slides.length && data.slides[0].open !== undefined, big;
+      if (running.length) {
+        big = '<button class="big stop" data-slides="' + running.map(function (q) { return q.slide; }).join(',') + '" data-on="1">&#9632; Close: ' +
+          running.map(nm).join(', ') + '</button><span class="now">Open for answers now. Closing locks the answers and shows the results: do it before the answer slide.</span>';
+      } else if (nextQ) {
+        big = '<button class="big" data-open="' + nextQ.slide + '" data-on="1">&#9654; Open: ' + nm(nextQ) + '</button><span class="now">Nothing is open. ' +
+          esc(nextQ.round || '') + ': click when the question slide is on screen.</span>';
+      } else {
+        big = '<button class="big" disabled>All questions done</button>';
+      }
       $('opener').hidden = !gate;
-      $('opener').innerHTML = (nextQ
-        ? '<button class="big" data-open="' + nextQ.slide + '" data-on="1">&#9654; Open next: ' + esc(nextQ.label || 'Slide ' + nextQ.slide) + '</button>'
-        : '<button class="big" disabled>Everything is open</button>') +
-        '<span class="now">' + (lastOpen ? 'Last opened: ' + esc(lastOpen.label || 'Slide ' + lastOpen.slide) + ' &middot; ' + esc(lastOpen.round || '') : 'Nothing is open yet: phones show &ldquo;Not open yet&rdquo;') + '</span>' +
-        '<div class="each"><span>Open or lock a single question:</span>' + C.questions.map(function (q) {
-          var s = st[q.slide] || {};
-          return '<button class="' + (s.revealed ? 'shut' : s.open ? 'on' : '') + '" data-open="' + q.slide + '" data-on="' + (s.open ? '' : '1') + '" title="' +
-            (s.revealed ? 'Closed' : s.open ? 'Open: click to lock again' : 'Locked: click to open') + '">' + esc(q.short || q.slide) + '</button>';
+      $('opener').innerHTML = big +
+        '<div class="each"><span>Single question (click: locked &rarr; open &rarr; closed &rarr; open again):</span>' + C.questions.map(function (q) {
+          var s = st[q.slide] || {}, at;
+          if (s.revealed) at = 'class="shut" data-slide="' + q.slide + '" data-on="" title="Closed: click to reopen"';
+          else if (s.open) at = 'class="on" data-slide="' + q.slide + '" data-on="1" title="Open: click to close and show the results"';
+          else at = 'class="" data-open="' + q.slide + '" data-on="1" title="Locked: click to open"';
+          return '<button ' + at + '>' + esc(q.short || q.slide) + '</button>';
         }).join('') + '<button class="wide" data-openall="1" data-on="1">Open everything</button><button class="wide" data-openall="1" data-on="">Lock everything</button></div>';
       $('host').hidden = false;
       var rounds = [], seen = {};
@@ -185,6 +198,8 @@
   }
 
   function tick() {
+    $('status').style.color = sendErr ? '#ff8a80' : '';
+    if (sendErr) { $('status').textContent = sendErr; return; }
     $('status').textContent = lastOk ? (Date.now() - lastOk < 12000 ? 'Live' : 'Reconnecting…') : 'Loading…';
   }
 
@@ -197,6 +212,19 @@
       .then(function () { tick(); setTimeout(load, 4000); });
   }
 
+  // Send a host command and read the reply, so a click that did not arrive is tried again
+  // and, if it still fails, is shown instead of silently lost.
+  var sendErr = '';
+  function send(msg, tries) {
+    fetch(C.sheetUrl, { method: 'POST', body: JSON.stringify(msg) })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { if (String(t).trim() !== 'ok') throw new Error('not stored'); sendErr = ''; tick(); })
+      .catch(function () {
+        if (tries < 4) return setTimeout(function () { send(msg, tries + 1); }, 1500);
+        sendErr = 'LAST CLICK DID NOT ARRIVE - click again'; tick();
+      });
+  }
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b || !host) return;
@@ -206,7 +234,7 @@
       if (b.dataset.openall) msg.all = true; else msg.slides = [Number(b.dataset.open)];
       if (data) data.slides.forEach(function (s) { if (msg.all || msg.slides.indexOf(s.slide) >= 0) s.open = msg.on; });
       render();
-      fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(msg) }).catch(function () {});
+      send(msg, 0);
       return;
     }
     if (b.dataset.all) msg.all = true;
@@ -216,7 +244,7 @@
     // show the change straight away; the next poll confirms it
     if (data) data.slides.forEach(function (s) { if (msg.all || msg.slides.indexOf(s.slide) >= 0) s.revealed = msg.on; });
     render();
-    fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(msg) }).catch(function () {});
+    send(msg, 0);
   });
 
   setInterval(tick, 3000);
