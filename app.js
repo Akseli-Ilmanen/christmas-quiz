@@ -18,7 +18,7 @@
   // so with an older sheet script every question is simply open.
   function isOpen(q) { return !S.gate || S.open.indexOf(q.slide) >= 0 || isClosed(q); }
 
-  var pendingPin = null, flushing = false, sendState = '', pinTeam = null, pinWrong = false;
+  var sendFails = 0, pendingPin = null, flushing = false, sendState = '', pinTeam = null, pinWrong = false;
   var $ = function (id) { return document.getElementById(id); };
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function esc(s) {
@@ -59,15 +59,23 @@
     if (flushing) return;
     if (!S.queue.length) { showStatus(); return; }
     flushing = true; sendState = 'sending'; showStatus();
-    fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(S.queue[0]) })
-      .then(function () {
+    // Read the reply so a row only leaves the queue once the sheet has really stored it.
+    // (After a few failures fall back to the old blind send, in case the reply is unreadable.)
+    var blind = sendFails >= 3;
+    fetch(C.sheetUrl, blind ? { method: 'POST', mode: 'no-cors', body: JSON.stringify(S.queue[0]) }
+                            : { method: 'POST', body: JSON.stringify(S.queue[0]) })
+      .then(function (r) { return blind ? 'ok' : r.text(); })
+      .then(function (txt) {
+        if (String(txt).trim() !== 'ok') throw new Error('not stored');
+        sendFails = 0;
         S.queue.shift(); save();
         flushing = false; sendState = 'ok';
         flush();
       })
       .catch(function () {
+        sendFails++;
         flushing = false; sendState = 'retry'; showStatus();
-        setTimeout(flush, 4000);
+        setTimeout(flush, 3000);
       });
   }
 
@@ -357,11 +365,24 @@
         else if (isOpen(Q[S.pos]) !== wasOpen || (fresh.length && !busy())) render();
       })
       .catch(function () {})
-      .then(function () { setTimeout(pollState, 3000); });
+      .then(function () { setTimeout(pollState, 8000); });
   }
   pollState();
 
   window.addEventListener('online', flush);
+  // Rescue: some answers never reached the sheet. Send every answer this phone still has once more
+  // (n: 0 marks a re-sent row; its reaction time is unknown).
+  if (S.name && !S.resent1) {
+    Q.forEach(function (q) {
+      var v = S.answers[q.slide];
+      if (v === undefined || v === null || !isComplete(q, v)) return;
+      var row = { name: S.name, id: S.id, slide: q.slide, type: q.type, answer: '', x: '', y: '', rt: 0, t: Date.now(), n: 0 };
+      if (q.type === 'map') { row.x = v.x; row.y = v.y; row.answer = v.x + ',' + v.y; }
+      else row.answer = Array.isArray(v) ? v.join('') : String(v);
+      S.queue.push(row);
+    });
+    S.resent1 = true; save();
+  }
   render();
   flush();
 })();
