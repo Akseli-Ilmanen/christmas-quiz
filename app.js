@@ -12,7 +12,11 @@
   }, S || {});
   if (S.pos >= Q.length) S.pos = 0;
   if (!Array.isArray(S.closed)) S.closed = [];
+  if (!Array.isArray(S.open)) S.open = [];
   function isClosed(q) { return S.closed.indexOf(q.slide) >= 0; }
+  // The host opens each question. S.gate is false until the sheet says it supports that,
+  // so with an older sheet script every question is simply open.
+  function isOpen(q) { return !S.gate || S.open.indexOf(q.slide) >= 0 || isClosed(q); }
 
   var pendingPin = null, flushing = false, sendState = '', pinTeam = null, pinWrong = false;
   var $ = function (id) { return document.getElementById(id); };
@@ -28,7 +32,7 @@
 
   // ---------- sending ----------
   function record(q, value) {
-    if (isClosed(q)) return;
+    if (isClosed(q) || !isOpen(q)) return;
     S.answers[q.slide] = value;
     S.count[q.slide] = (S.count[q.slide] || 0) + 1;
     var now = Date.now();
@@ -89,14 +93,16 @@
     $('head').hidden = false; $('nav').hidden = false;
     $('who').textContent = S.name;
 
-    var q = Q[S.pos], a = S.answers[q.slide], h = '';
-    if (!S.seen[q.slide]) { S.seen[q.slide] = Date.now(); save(); }
+    var q = Q[S.pos], a = S.answers[q.slide], h = '', open = isOpen(q);
+    if (open && !S.seen[q.slide]) { S.seen[q.slide] = Date.now(); save(); }
 
     h += '<div class="round">' + esc(q.round || '') + '</div>';
     h += '<h1>' + esc(q.label || 'Slide ' + q.slide) + '</h1>';
-    if (q.prompt) h += '<p class="prompt">' + esc(q.prompt) + '</p>';
+    if (open && q.prompt) h += '<p class="prompt">' + esc(q.prompt) + '</p>';
 
-    if (q.type === 'choice') {
+    if (!open) {
+      h += '<p class="waitmsg">Not open yet.<br>This question appears here as soon as the host opens it.</p>';
+    } else if (q.type === 'choice') {
       h += '<div class="opts">';
       Object.keys(q.options).forEach(function (k) {
         h += '<button class="opt' + (String(a) === k ? ' on' : '') + '" data-pick="' + esc(k) + '"><b>' +
@@ -141,11 +147,11 @@
 
     $('chips').innerHTML = Q.map(function (x, i) {
       var done = S.answers[x.slide] !== undefined && isComplete(x, S.answers[x.slide]);
-      return '<button class="' + (done ? 'done ' : '') + (i === S.pos ? 'cur' : '') + '" data-jump="' + i + '">' + esc(x.short || x.slide) + '</button>';
+      return '<button class="' + (done ? 'done ' : '') + (isOpen(x) ? '' : 'lock ') + (i === S.pos ? 'cur' : '') + '" data-jump="' + i + '">' + esc(x.short || x.slide) + '</button>';
     }).join('');
     var cur = $('chips').querySelector('.cur');
     if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
-    if (q.type === 'map') setupMap();
+    if (open && q.type === 'map') setupMap();
     $('prev').disabled = S.pos === 0;
     $('next').disabled = S.pos === Q.length - 1;
     showStatus();
@@ -317,19 +323,41 @@
     if (b && e.target.tagName === 'INPUT') b.click();
   });
 
-  // The host can close slides; ask the sheet which ones every few seconds.
+  // The host opens and closes slides; ask the sheet which ones every few seconds.
+  var firstPoll = true;
+  function busy() {   // typing an answer or placing a pin: do not pull the page away
+    var el = document.activeElement;
+    return !!pendingPin || !!(el && el.id === 'txt' && el.value.trim() !== String(S.answers[Q[S.pos].slide] === undefined ? '' : S.answers[Q[S.pos].slide]));
+  }
   function pollState() {
     if (!C.sheetUrl) return;
     fetch(C.sheetUrl + '?state=1&_=' + Date.now())
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (!d || !Array.isArray(d.closed)) return;
-        var was = S.name ? isClosed(Q[S.pos]) : false;
-        S.closed = d.closed; save();
-        if (S.name && isClosed(Q[S.pos]) !== was) { pendingPin = null; render(); }
+        var was = S.name ? isClosed(Q[S.pos]) : false, wasOpen = S.name ? isOpen(Q[S.pos]) : false, fresh = [];
+        S.closed = d.closed;
+        if (Array.isArray(d.open)) {
+          var now = Date.now();
+          d.open.forEach(function (n) {
+            if (S.open.indexOf(n) < 0) fresh.push(n);
+            // reaction time counts from the moment the host opened the slide
+            if (!S.seen[n]) S.seen[n] = now - ((d.age && d.age[n]) || 0);
+          });
+          S.open = d.open; S.gate = true;
+        }
+        save();
+        if (!S.name) { firstPoll = false; return; }
+        // one newly opened question: bring it up on the phone
+        var target = -1;
+        if (!firstPoll && fresh.length === 1) Q.forEach(function (x, i) { if (x.slide === fresh[0]) target = i; });
+        firstPoll = false;
+        if (target >= 0 && target !== S.pos && !busy()) return go(target);
+        if (isClosed(Q[S.pos]) !== was) { pendingPin = null; render(); }
+        else if (isOpen(Q[S.pos]) !== wasOpen || (fresh.length && !busy())) render();
       })
       .catch(function () {})
-      .then(function () { setTimeout(pollState, 8000); });
+      .then(function () { setTimeout(pollState, 3000); });
   }
   pollState();
 

@@ -60,10 +60,20 @@
   .host button { font:inherit; background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px;
     padding:6px 12px; cursor:pointer; }
   .empty { color:var(--dim); padding:14px 0; }
+  .opener { margin:16px 0 0; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .opener .big { font:inherit; font-size:22px; font-weight:700; background:var(--ok); color:#06240f; border:0; border-radius:10px; padding:12px 22px; cursor:pointer; }
+  .opener .big[disabled] { background:var(--line); color:var(--dim); cursor:default; }
+  .opener .now { margin-left:14px; font-size:16px; color:var(--dim); }
+  .opener .each { margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:13px; color:var(--dim); }
+  .opener .each button { font:inherit; font-size:13px; min-width:38px; padding:4px 7px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--dim); cursor:pointer; }
+  .opener .each button.on { background:var(--ok); border-color:var(--ok); color:#06240f; font-weight:700; }
+  .opener .each button.shut { background:var(--gold); border-color:var(--gold); color:#1c1300; }
+  .opener .each button.wide { min-width:0; color:var(--text); }
 </style>
 </head>
 <body>
 <header><h1>Scoreboard</h1><div id="status">Loading…</div></header>
+<div id="opener" class="opener" hidden></div>
 <div id="host" class="host" hidden></div>
 <div class="layout">
   <section><h2>Ranking</h2><div class="rank" id="rank"></div></section>
@@ -71,7 +81,7 @@
 </div>
 <h2>All slides</h2>
 <div class="gridwrap"><table id="grid"></table></div>
-<div class="legend">● answered, result hidden until the host closes the slide · green = correct · yellow = partly correct · red = wrong · small number = reaction time in seconds</div>
+<div class="legend">Host: green = open for answers · gold = closed · ● answered, result hidden until the host closes the slide · green = correct · yellow = partly correct · red = wrong · small number = reaction time in seconds</div>
 
 <script src="questions.js"></script>
 <script>
@@ -139,6 +149,25 @@
     $('grid').innerHTML = h + '</tbody>';
 
     if (host) {
+      // opening questions: one big button for the next one, small buttons for each
+      var st = {};
+      data.slides.forEach(function (s) { st[s.slide] = s; });
+      var nextQ = null, lastOpen = null;
+      C.questions.forEach(function (q) {
+        var s = st[q.slide] || {};
+        if (s.open) lastOpen = q; else if (!nextQ && !s.revealed) nextQ = q;
+      });
+      var gate = data.slides.length && data.slides[0].open !== undefined;
+      $('opener').hidden = !gate;
+      $('opener').innerHTML = (nextQ
+        ? '<button class="big" data-open="' + nextQ.slide + '" data-on="1">&#9654; Open next: ' + esc(nextQ.label || 'Slide ' + nextQ.slide) + '</button>'
+        : '<button class="big" disabled>Everything is open</button>') +
+        '<span class="now">' + (lastOpen ? 'Last opened: ' + esc(lastOpen.label || 'Slide ' + lastOpen.slide) + ' &middot; ' + esc(lastOpen.round || '') : 'Nothing is open yet: phones show &ldquo;Not open yet&rdquo;') + '</span>' +
+        '<div class="each"><span>Open or lock a single question:</span>' + C.questions.map(function (q) {
+          var s = st[q.slide] || {};
+          return '<button class="' + (s.revealed ? 'shut' : s.open ? 'on' : '') + '" data-open="' + q.slide + '" data-on="' + (s.open ? '' : '1') + '" title="' +
+            (s.revealed ? 'Closed' : s.open ? 'Open: click to lock again' : 'Locked: click to open') + '">' + esc(q.short || q.slide) + '</button>';
+        }).join('') + '<button class="wide" data-openall="1" data-on="1">Open everything</button><button class="wide" data-openall="1" data-on="">Lock everything</button></div>';
       $('host').hidden = false;
       var rounds = [], seen = {};
       C.questions.forEach(function (q) {
@@ -172,6 +201,14 @@
     var b = e.target.closest('button');
     if (!b || !host) return;
     var msg = { action: 'reveal', pin: host, on: !!b.dataset.on };
+    if (b.dataset.open || b.dataset.openall) {
+      msg.action = 'open';
+      if (b.dataset.openall) msg.all = true; else msg.slides = [Number(b.dataset.open)];
+      if (data) data.slides.forEach(function (s) { if (msg.all || msg.slides.indexOf(s.slide) >= 0) s.open = msg.on; });
+      render();
+      fetch(C.sheetUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(msg) }).catch(function () {});
+      return;
+    }
     if (b.dataset.all) msg.all = true;
     else if (b.dataset.slides) msg.slides = b.dataset.slides.split(',').map(Number);
     else if (b.dataset.slide) msg.slides = [Number(b.dataset.slide)];
