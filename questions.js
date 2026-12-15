@@ -37,41 +37,41 @@ window.QUIZ_CONFIG = {
 
   questions: [
     // --- Guess the year this picture was taken ---
-    { slide: 4,  round: "Guess the year", type: "choice", options: { A: "1948", B: "1957", C: "1963", D: "1969" } },
-    { slide: 5,  round: "Guess the year", type: "choice", options: { A: "1921", B: "1931", C: "1943", D: "1955" } },
-    { slide: 6,  round: "Guess the year", type: "choice", options: { A: "1902", B: "1920", C: "1935", D: "1944" } },
-    { slide: 7,  round: "Guess the year", type: "choice", options: { A: "1935", B: "1939", C: "1947", D: "1961" } },
-    { slide: 8,  round: "Guess the year", type: "choice", options: { A: "2012", B: "2005", C: "2004", D: "2010" } },
-    { slide: 9,  round: "Guess the year", type: "choice", options: { A: "1951", B: "1962", C: "1968", D: "1974" } },
-    { slide: 10, round: "Guess the year", type: "choice", options: { A: "1912", B: "1936", C: "1944", D: "1959" } },
-    { slide: 11, round: "Guess the year", type: "choice", options: { A: "1978", B: "1981", C: "1986", D: "1992" } },
-    { slide: 12, round: "Guess the year", type: "choice", options: { A: "1919", B: "1932", C: "1946", D: "1958" } },
-    { slide: 13, round: "Guess the year", type: "choice", options: { A: "1970", B: "1976", C: "1980", D: "1984" } },
-    { slide: 14, round: "Guess the year", type: "choice", options: { A: "2022", B: "2025", C: "2026", D: "AI generated" } },
+    { slide: 5,  round: "Guess the year", type: "choice", options: { A: "1948", B: "1957", C: "1963", D: "1969" } },
+    { slide: 6,  round: "Guess the year", type: "choice", options: { A: "1921", B: "1931", C: "1943", D: "1955" } },
+    { slide: 7,  round: "Guess the year", type: "choice", options: { A: "1902", B: "1920", C: "1935", D: "1944" } },
+    { slide: 8,  round: "Guess the year", type: "choice", options: { A: "1935", B: "1939", C: "1947", D: "1961" } },
+    { slide: 9,  round: "Guess the year", type: "choice", options: { A: "2012", B: "2005", C: "2004", D: "2010" } },
+    { slide: 10,  round: "Guess the year", type: "choice", options: { A: "1951", B: "1962", C: "1968", D: "1974" } },
+    { slide: 11, round: "Guess the year", type: "choice", options: { A: "1912", B: "1936", C: "1944", D: "1959" } },
+    { slide: 12, round: "Guess the year", type: "choice", options: { A: "1978", B: "1981", C: "1986", D: "1992" } },
+    { slide: 13, round: "Guess the year", type: "choice", options: { A: "1919", B: "1932", C: "1946", D: "1958" } },
+    { slide: 14, round: "Guess the year", type: "choice", options: { A: "1970", B: "1976", C: "1980", D: "1984" } },
+    { slide: 15, round: "Guess the year", type: "choice", options: { A: "2022", B: "2025", C: "2026", D: "AI generated" } },
 
     // --- Three truths & one lie ---
-    { slide: 28, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
-      options: { 1: "", 2: "", 3: "", 4: "" } },
     { slide: 29, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
+      options: { 1: "", 2: "", 3: "", 4: "" } },
+    { slide: 30, round: "Three truths & one lie", prompt: "Which one is the lie?", type: "choice",
       options: { 1: "", 2: "", 3: "", 4: "" } },
 
     // --- Slowed-down animal sounds ---
-    { slide: 34, round: "Animal sounds", prompt: "Match each sound to its animal", type: "match",
+    { slide: 35, round: "Animal sounds", prompt: "Match each sound to its animal", type: "match",
       items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
       options: { A: "African elephant", B: "Cat", C: "Dog", D: "Cricket" } },
-    { slide: 35, round: "Animal sounds: birds", prompt: "Match each sound to its bird", type: "match",
+    { slide: 36, round: "Animal sounds: birds", prompt: "Match each sound to its bird", type: "match",
       items: ["Sound 1", "Sound 2", "Sound 3", "Sound 4"],
       options: { A: "Bengalese finch", B: "Carrion crow", C: "Cuckoo", D: "Zebra finch" } },
 
     // --- Backwards songs ---
-    { slide: 40, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 41, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 42, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 43, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
+    { slide: 44, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
 
     // --- Brain teasers (worth 3 and 5 points) ---
-    { slide: 49, round: "Brain teaser - a very slim cat", prompt: "Could a cat crawl under it? Start with yes or no and then explain briefly.", type: "text" },
-    { slide: 50, round: "Brain teaser - ants on a stick", prompt: "What is the longest you might have to wait? Write the time first (for example 3 min) and then explain briefly.", type: "text" },
+    { slide: 50, round: "Brain teaser - a very slim cat", prompt: "Could a cat crawl under it? Start with yes or no and then explain briefly.", type: "text" },
+    { slide: 51, round: "Brain teaser - ants on a stick", prompt: "What is the longest you might have to wait? Write the time first (for example 3 min) and then explain briefly.", type: "text" },
 
     // --- Where was this photo taken? ---
     // "label" is shown instead of "Slide N" and matches the caption on the photo slide;
