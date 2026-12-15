@@ -69,6 +69,10 @@ window.QUIZ_CONFIG = {
     { slide: 42, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
     { slide: 43, round: "Backwards songs", prompt: "Which song is this?", type: "text" },
 
+    // --- Brain teasers (worth 3 and 5 points) ---
+    { slide: 49, round: "Brain teaser - a very slim cat", prompt: "Could a cat crawl under it? Start with yes or no and then explain briefly.", type: "text" },
+    { slide: 50, round: "Brain teaser - ants on a stick", prompt: "What is the longest you might have to wait? Write the time first (for example 3 min) and then explain briefly.", type: "text" },
+
     // --- Where was this photo taken? ---
     // "label" is shown instead of "Slide N" and matches the caption on the photo slide;
     // "slide" is only an internal id here (101-107 Morgenstelle, 201-207 Tübingen).

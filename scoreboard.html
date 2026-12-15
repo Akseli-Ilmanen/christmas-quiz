@@ -92,7 +92,7 @@
     return k ? COLORS[k] : '#2c5a46';
   }
   function num(n) { return (Math.round(n * 10) / 10).toString(); }
-  function maxPts(c) { return c.type === 'match' ? Math.max(1, String(c.a || '').length) : 1; }
+  function maxPts(c) { if (typeof c.m === 'number') return c.m; return c.type === 'match' ? Math.max(1, String(c.a || '').length) : 1; }
   function cls(c) {
     if (c.a === null) return 'wait';
     if (!c.p) return 'bad';
