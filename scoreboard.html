@@ -64,7 +64,6 @@
   .opener .big { font:inherit; font-size:22px; font-weight:700; background:var(--ok); color:#06240f; border:0; border-radius:10px; padding:12px 22px; cursor:pointer; }
   .opener .big.stop { background:var(--gold); color:#1c1300; }
   .opener .big[disabled] { background:var(--line); color:var(--dim); cursor:default; }
-  .opener .only { font:inherit; font-size:15px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-left:8px; cursor:pointer; }
   .busy button { opacity:.45; cursor:wait; } .busy .opener .big { opacity:1; }
   .opener .now { margin-left:14px; font-size:16px; color:var(--dim); }
   .opener .each { margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:13px; color:var(--dim); }
@@ -172,16 +171,12 @@
       } else if (running.length > 2) {
         big = '<button class="big stop" data-slides="' + ids(running) + '" data-on="1">&#9632; Close all ' + running.length +
           ' open questions</button><span class="now">Starting a new quiz? Click "Reopen everything", then "Lock everything".</span>';
-      } else if (running.length && nextQ) {
-        big = '<button class="big" data-next="' + nextQ.slide + '" data-slides="' + ids(running) + '" data-on="1">Next: close ' + running.map(nm).join(', ') +
-          ' &#9654; open ' + nm(nextQ) + '</button> <button class="only" data-slides="' + ids(running) + '" data-on="1">Only close</button>' +
-          '<span class="now">Open now: ' + running.map(nm).join(', ') + '. Click before you show the answer slide.</span>';
       } else if (running.length) {
         big = '<button class="big stop" data-slides="' + ids(running) + '" data-on="1">&#9632; Close: ' + running.map(nm).join(', ') +
-          '</button><span class="now">Last question.</span>';
+          '</button><span class="now">Open for answers now. Close it before you show the answer slide.</span>';
       } else if (nextQ) {
         big = '<button class="big" data-open="' + nextQ.slide + '" data-on="1">&#9654; Open: ' + nm(nextQ) + '</button><span class="now">Nothing is open. ' +
-          esc(nextQ.round || '') + '</span>';
+          esc(nextQ.round || '') + ': click when the question slide is on screen.</span>';
       } else {
         big = '<button class="big" disabled>All questions done</button>';
       }
@@ -270,8 +265,7 @@
     var s = (d.slides || d.slide || '').split(',').filter(Boolean).map(Number);
     if (!s.length) return;
     var msgs = [{ action: 'reveal', pin: host, on: on, slides: s }];
-    if (d.next) msgs.push({ action: 'open', pin: host, on: true, slides: [Number(d.next)] });
-    run((on ? 'Closing ' : 'Reopening ') + names(s) + (d.next ? ', opening ' + names([Number(d.next)]) : '') + '…', msgs);
+    run((on ? 'Closing ' : 'Reopening ') + names(s) + '…', msgs);
   });
 
   setInterval(tick, 3000);
