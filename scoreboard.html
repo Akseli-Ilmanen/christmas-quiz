@@ -65,6 +65,10 @@
   .opener .big.stop { background:var(--gold); color:#1c1300; }
   .opener .big[disabled] { background:var(--line); color:var(--dim); cursor:default; }
   .busy button { opacity:.45; cursor:wait; } .busy .opener .big { opacity:1; }
+  .who { margin:18px 0 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:18px; }
+  .who span { border:2px solid var(--c,var(--line)); border-radius:10px; padding:6px 14px; color:var(--dim); }
+  .who span.in { background:var(--c); color:#111; font-weight:700; }
+  .who b { margin-right:6px; } .who button { font:inherit; font-size:14px; background:var(--card); color:var(--dim); border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; margin-left:auto; }
   .opener .now { margin-left:14px; font-size:16px; color:var(--dim); }
   .opener .each { margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:13px; color:var(--dim); }
   .opener .each button { font:inherit; font-size:13px; min-width:38px; padding:4px 7px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--dim); cursor:pointer; }
@@ -77,6 +81,8 @@
 <header><h1>Scoreboard</h1><div id="status">Loading…</div></header>
 <div id="opener" class="opener" hidden></div>
 <div id="host" class="host" hidden></div>
+<div id="who" class="who"></div>
+<div id="results" hidden>
 <div class="layout">
   <section><h2>Ranking</h2><div class="rank" id="rank"></div></section>
   <section><h2>Latest responses</h2><div class="feed" id="feed"></div></section>
@@ -84,11 +90,12 @@
 <h2>All slides</h2>
 <div class="gridwrap"><table id="grid"></table></div>
 <div class="legend">Host: green = open for answers · gold = closed · ● answered, result hidden until the host closes the slide · green = correct · yellow = partly correct · red = wrong · small number = reaction time in seconds</div>
+</div>
 
 <script src="questions.js"></script>
 <script>
 (function () {
-  var C = window.QUIZ_CONFIG, data = null, lastOk = 0, busy = '', SHORT = {}, LABEL = {};
+  var C = window.QUIZ_CONFIG, data = null, lastOk = 0, busy = '', showRes = false, SHORT = {}, LABEL = {};
   C.questions.forEach(function (q) { SHORT[q.slide] = q.short || q.slide; LABEL[q.slide] = q.label || 'slide ' + q.slide; });
   function sh(n) { return SHORT[n] !== undefined ? SHORT[n] : n; }
   var host = (location.hash.match(/host=([^&]+)/) || [])[1] || '';
@@ -151,6 +158,16 @@
     });
     $('grid').innerHTML = h + '</tbody>';
 
+    // Results stay hidden during the quiz (they come at the end, from make_results_slides.py):
+    // the page only shows which teams have answered the question that is running.
+    $('results').hidden = !(host && showRes);
+    var cur = C.questions.filter(function (q) { return data.slides.some(function (s) { return s.slide === q.slide && s.open && !s.revealed; }); });
+    if (!host) $('who').innerHTML = '<b>The results come at the end of the quiz.</b>';
+    else $('who').innerHTML = (cur.length === 1 ? '<b>Answered ' + esc(LABEL[cur[0].slide]) + ':</b>' + C.teams.map(function (t) {
+      var has = teams.some(function (x) { return x.name === t.name && x.cells[cur[0].slide]; });
+      return '<span class="' + (has ? 'in' : '') + '" style="--c:' + color(t.name) + '">' + esc(t.name) + (has ? ' &#10003;' : '') + '</span>';
+    }).join('') : '') + '<button data-res="1">' + (showRes ? 'Hide results' : 'Show results') + '</button>';
+
     if (host) {
       // opening questions: one big button for the next one, small buttons for each
       var st = {};
@@ -185,7 +202,7 @@
         '<div class="each"><span>Single question (click: locked &rarr; open &rarr; closed &rarr; open again):</span>' + C.questions.map(function (q) {
           var s = st[q.slide] || {}, at;
           if (s.revealed) at = 'class="shut" data-slide="' + q.slide + '" data-on="" title="Closed: click to reopen"';
-          else if (s.open) at = 'class="on" data-slide="' + q.slide + '" data-on="1" title="Open: click to close and show the results"';
+          else if (s.open) at = 'class="on" data-slide="' + q.slide + '" data-on="1" title="Open: click to close"';
           else at = 'class="" data-open="' + q.slide + '" data-on="1" title="Locked: click to open"';
           return '<button ' + at + '>' + esc(q.short || q.slide) + '</button>';
         }).join('') + '<button class="wide" data-openall="1" data-on="1">Open everything</button><button class="wide" data-openall="1" data-on="">Lock everything</button></div>';
@@ -197,7 +214,7 @@
       });
       var isRev = {};
       data.slides.forEach(function (s) { isRev[s.slide] = s.revealed; });
-      $('host').innerHTML = '<span>Host: closing locks the answers and shows the results. Click a slide number below, or a whole round:</span>' +
+      $('host').innerHTML = '<span>Host: closing locks the answers. A whole round at once:</span>' +
         rounds.map(function (r) {
           var all = r.slides.every(function (n) { return isRev[n]; });
           return '<button data-slides="' + r.slides.join(',') + '" data-on="' + (all ? '' : '1') + '">' + (all ? 'Reopen: ' : 'Close: ') + esc(r.name) + '</button>';
@@ -256,6 +273,7 @@
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
+    if (b && b.dataset.res) { showRes = !showRes; render(); return; }
     if (!b || !host || busy) return;
     var on = !!b.dataset.on, d = b.dataset;
     function names(list) { return list.length > 2 ? list.length + ' questions' : list.map(function (n) { return LABEL[n] || n; }).join(', '); }
