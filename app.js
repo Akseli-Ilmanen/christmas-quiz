@@ -11,6 +11,7 @@
     pos: 0
   }, S || {});
   if (S.pos >= Q.length) S.pos = 0;
+  S.queue = S.queue.filter(function (r) { return Date.now() - r.t < 6 * 3600000; });   // unsent rows of an earlier day
   if (!Array.isArray(S.closed)) S.closed = [];
   if (!Array.isArray(S.open)) S.open = [];
   function isClosed(q) { return S.closed.indexOf(q.slide) >= 0; }
@@ -357,17 +358,33 @@
         if (Array.isArray(d.open)) {
           var now = Date.now();
           d.open.forEach(function (n) {
-            if (S.open.indexOf(n) < 0) fresh.push(n);
+            if (S.open.indexOf(n) < 0 && !(S.seen[n] && now - ((d.age && d.age[n]) || 0) - S.seen[n] > 600000)) fresh.push(n);
             // reaction time counts from the moment the host opened the slide
-            if (!S.seen[n]) S.seen[n] = now - ((d.age && d.age[n]) || 0);
+            var at = now - ((d.age && d.age[n]) || 0);
+            if (S.seen[n] && at - S.seen[n] > 600000) { delete S.answers[n]; delete S.count[n]; delete S.seen[n]; fresh.push(n); }   // left over from an earlier run
+            if (!S.seen[n] || at - S.seen[n] > 10000) S.seen[n] = at;
           });
+          // a locked question starts from zero when the host opens it (again)
+          Object.keys(S.seen).forEach(function (n) {
+            if (d.open.indexOf(Number(n)) < 0 && d.closed.indexOf(Number(n)) < 0) delete S.seen[n];
+          });
+          // everything locked and nothing closed = the host has reset the quiz: forget the
+          // answers of the last run (a copy stays on the phone, it is never sent)
+          if (!d.open.length && !d.closed.length && (Object.keys(S.answers).length || S.queue.length)) {
+            try { localStorage.setItem(KEY + '-old', JSON.stringify({ name: S.name, answers: S.answers, queue: S.queue })); } catch (e) {}
+            S.answers = {}; S.count = {}; S.queue = []; S.pos = 0; pendingPin = null;
+            S.open = d.open; S.gate = true; save(); firstPoll = false;
+            if (S.name) render();
+            return;
+          }
           S.open = d.open; S.gate = true;
         }
         save();
         if (!S.name) { firstPoll = false; return; }
         // one newly opened question: bring it up on the phone
         var target = -1;
-        if (!firstPoll && fresh.length === 1) Q.forEach(function (x, i) { if (x.slide === fresh[0]) target = i; });
+        var live = S.open.filter(function (n) { return S.closed.indexOf(n) < 0; });
+        if ((firstPoll || fresh.length) && live.length === 1) Q.forEach(function (x, i) { if (x.slide === live[0]) target = i; });
         firstPoll = false;
         if (target >= 0 && target !== S.pos && !busy()) return go(target);
         if (isClosed(Q[S.pos]) !== was) { pendingPin = null; render(); }
@@ -379,19 +396,6 @@
   pollState();
 
   window.addEventListener('online', flush);
-  // Rescue: some answers never reached the sheet. Send every answer this phone still has once more
-  // (n: 0 marks a re-sent row; its reaction time is unknown).
-  if (S.name && !S.resent1) {
-    Q.forEach(function (q) {
-      var v = S.answers[q.slide];
-      if (v === undefined || v === null || !isComplete(q, v)) return;
-      var row = { name: S.name, id: S.id, slide: q.slide, type: q.type, answer: '', x: '', y: '', rt: 0, t: Date.now(), n: 0 };
-      if (q.type === 'map') { row.x = v.x; row.y = v.y; row.answer = v.x + ',' + v.y; }
-      else row.answer = Array.isArray(v) ? v.join('') : String(v);
-      S.queue.push(row);
-    });
-    S.resent1 = true; save();
-  }
   render();
   flush();
 })();
