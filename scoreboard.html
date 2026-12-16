@@ -64,6 +64,8 @@
   .opener .big { font:inherit; font-size:22px; font-weight:700; background:var(--ok); color:#06240f; border:0; border-radius:10px; padding:12px 22px; cursor:pointer; }
   .opener .big.stop { background:var(--gold); color:#1c1300; }
   .opener .big[disabled] { background:var(--line); color:var(--dim); cursor:default; }
+  .opener .only { font:inherit; font-size:15px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-left:8px; cursor:pointer; }
+  .busy button { opacity:.45; cursor:wait; } .busy .opener .big { opacity:1; }
   .opener .now { margin-left:14px; font-size:16px; color:var(--dim); }
   .opener .each { margin-top:12px; display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:13px; color:var(--dim); }
   .opener .each button { font:inherit; font-size:13px; min-width:38px; padding:4px 7px; border-radius:7px; border:1px solid var(--line); background:var(--bg); color:var(--dim); cursor:pointer; }
@@ -87,7 +89,7 @@
 <script src="questions.js"></script>
 <script>
 (function () {
-  var C = window.QUIZ_CONFIG, data = null, lastOk = 0, SHORT = {}, LABEL = {};
+  var C = window.QUIZ_CONFIG, data = null, lastOk = 0, busy = '', SHORT = {}, LABEL = {};
   C.questions.forEach(function (q) { SHORT[q.slide] = q.short || q.slide; LABEL[q.slide] = q.label || 'slide ' + q.slide; });
   function sh(n) { return SHORT[n] !== undefined ? SHORT[n] : n; }
   var host = (location.hash.match(/host=([^&]+)/) || [])[1] || '';
@@ -118,6 +120,7 @@
   }
 
   function render() {
+    document.body.className = busy ? 'busy' : '';
     if (!data) return;
     var teams = data.teams, h;
 
@@ -163,12 +166,22 @@
       });
       function nm(q) { return esc(q.label || 'Slide ' + q.slide); }
       var gate = data.slides.length && data.slides[0].open !== undefined, big;
-      if (running.length) {
-        big = '<button class="big stop" data-slides="' + running.map(function (q) { return q.slide; }).join(',') + '" data-on="1">&#9632; Close: ' +
-          running.map(nm).join(', ') + '</button><span class="now">Open for answers now. Closing locks the answers and shows the results: do it before the answer slide.</span>';
+      function ids(list) { return list.map(function (q) { return q.slide; }).join(','); }
+      if (busy) {
+        big = '<button class="big" disabled>' + esc(busy) + '</button><span class="now">Saving in the sheet, 2-4 seconds.</span>';
+      } else if (running.length > 2) {
+        big = '<button class="big stop" data-slides="' + ids(running) + '" data-on="1">&#9632; Close all ' + running.length +
+          ' open questions</button><span class="now">Starting a new quiz? Click "Reopen everything", then "Lock everything".</span>';
+      } else if (running.length && nextQ) {
+        big = '<button class="big" data-next="' + nextQ.slide + '" data-slides="' + ids(running) + '" data-on="1">Next: close ' + running.map(nm).join(', ') +
+          ' &#9654; open ' + nm(nextQ) + '</button> <button class="only" data-slides="' + ids(running) + '" data-on="1">Only close</button>' +
+          '<span class="now">Open now: ' + running.map(nm).join(', ') + '. Click before you show the answer slide.</span>';
+      } else if (running.length) {
+        big = '<button class="big stop" data-slides="' + ids(running) + '" data-on="1">&#9632; Close: ' + running.map(nm).join(', ') +
+          '</button><span class="now">Last question.</span>';
       } else if (nextQ) {
         big = '<button class="big" data-open="' + nextQ.slide + '" data-on="1">&#9654; Open: ' + nm(nextQ) + '</button><span class="now">Nothing is open. ' +
-          esc(nextQ.round || '') + ': click when the question slide is on screen.</span>';
+          esc(nextQ.round || '') + '</span>';
       } else {
         big = '<button class="big" disabled>All questions done</button>';
       }
@@ -203,48 +216,62 @@
     $('status').textContent = lastOk ? (Date.now() - lastOk < 12000 ? 'Live' : 'Reconnecting…') : 'Loading…';
   }
 
+  // Only the newest request counts: a refresh that was already on its way when the host
+  // clicked would bring back the old state and make the buttons jump.
+  var loadNo = 0, timer = null;
+  function timed(url, opts, ms) {
+    var c = new AbortController(), k = setTimeout(function () { c.abort(); }, ms);
+    opts.signal = c.signal;
+    return fetch(url, opts).then(function (r) { return r.text(); }).then(
+      function (x) { clearTimeout(k); return x; }, function (e) { clearTimeout(k); throw e; });
+  }
   function load() {
     if (!C.sheetUrl) { $('status').textContent = 'No sheet connected'; return; }
-    fetch(C.sheetUrl + '?board=1&_=' + Date.now())
-      .then(function (r) { return r.json(); })
-      .then(function (d) { data = d; lastOk = Date.now(); render(); })
+    var no = ++loadNo;
+    clearTimeout(timer);
+    timed(C.sheetUrl + '?board=1&_=' + Date.now(), {}, 15000)
+      .then(function (x) { var d = JSON.parse(x); if (no === loadNo) { data = d; lastOk = Date.now(); render(); } })
       .catch(function () {})
-      .then(function () { tick(); setTimeout(load, 4000); });
+      .then(function () { if (no === loadNo) { tick(); timer = setTimeout(load, 4000); } });
   }
 
-  // Send a host command and read the reply, so a click that did not arrive is tried again
-  // and, if it still fails, is shown instead of silently lost.
+  // Host commands: sent one after the other, reply checked, retried. The buttons are off
+  // until the sheet has confirmed (no double clicks).
   var sendErr = '';
-  function send(msg, tries) {
-    fetch(C.sheetUrl, { method: 'POST', body: JSON.stringify(msg) })
-      .then(function (r) { return r.text(); })
-      .then(function (t) { if (String(t).trim() !== 'ok') throw new Error('not stored'); sendErr = ''; tick(); })
-      .catch(function () {
-        if (tries < 4) return setTimeout(function () { send(msg, tries + 1); }, 1500);
-        sendErr = 'LAST CLICK DID NOT ARRIVE - click again'; tick();
+  function post(msg, tries) {
+    return timed(C.sheetUrl, { method: 'POST', body: JSON.stringify(msg) }, 12000)
+      .then(function (x) { if (String(x).trim() !== 'ok') throw new Error('not stored'); })
+      .catch(function (e) {
+        if (tries >= 4) throw e;
+        return new Promise(function (go) { setTimeout(go, 1500); }).then(function () { return post(msg, tries + 1); });
       });
+  }
+  function run(text, msgs) {
+    busy = text; sendErr = '';
+    loadNo++; clearTimeout(timer);   // drop any refresh that is under way
+    render();
+    msgs.reduce(function (p, m) { return p.then(function () { return post(m, 0); }).then(function () {
+      if (data) data.slides.forEach(function (s) { if (m.all || m.slides.indexOf(s.slide) >= 0) s[m.action === 'open' ? 'open' : 'revealed'] = m.on; });
+    }); }, Promise.resolve())
+      .catch(function () { sendErr = 'LAST CLICK DID NOT ARRIVE - click again'; })
+      // confirmed: free the buttons now; wait a moment before reading the board again,
+      // because the sheet may still hold a copy (3 s) from just before the click
+      .then(function () { busy = ''; render(); tick(); timer = setTimeout(load, 3500); });
   }
 
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (!b || !host) return;
-    var msg = { action: 'reveal', pin: host, on: !!b.dataset.on };
-    if (b.dataset.open || b.dataset.openall) {
-      msg.action = 'open';
-      if (b.dataset.openall) msg.all = true; else msg.slides = [Number(b.dataset.open)];
-      if (data) data.slides.forEach(function (s) { if (msg.all || msg.slides.indexOf(s.slide) >= 0) s.open = msg.on; });
-      render();
-      send(msg, 0);
-      return;
-    }
-    if (b.dataset.all) msg.all = true;
-    else if (b.dataset.slides) msg.slides = b.dataset.slides.split(',').map(Number);
-    else if (b.dataset.slide) msg.slides = [Number(b.dataset.slide)];
-    else return;
-    // show the change straight away; the next poll confirms it
-    if (data) data.slides.forEach(function (s) { if (msg.all || msg.slides.indexOf(s.slide) >= 0) s.revealed = msg.on; });
-    render();
-    send(msg, 0);
+    if (!b || !host || busy) return;
+    var on = !!b.dataset.on, d = b.dataset;
+    function names(list) { return list.length > 2 ? list.length + ' questions' : list.map(function (n) { return LABEL[n] || n; }).join(', '); }
+    if (d.openall) return run(on ? 'Opening everything…' : 'Locking everything…', [{ action: 'open', pin: host, on: on, all: true }]);
+    if (d.open) return run('Opening ' + names([Number(d.open)]) + '…', [{ action: 'open', pin: host, on: on, slides: [Number(d.open)] }]);
+    if (d.all) return run('Reopening everything…', [{ action: 'reveal', pin: host, on: on, all: true }]);
+    var s = (d.slides || d.slide || '').split(',').filter(Boolean).map(Number);
+    if (!s.length) return;
+    var msgs = [{ action: 'reveal', pin: host, on: on, slides: s }];
+    if (d.next) msgs.push({ action: 'open', pin: host, on: true, slides: [Number(d.next)] });
+    run((on ? 'Closing ' : 'Reopening ') + names(s) + (d.next ? ', opening ' + names([Number(d.next)]) : '') + '…', msgs);
   });
 
   setInterval(tick, 3000);
